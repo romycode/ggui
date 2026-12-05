@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -44,12 +45,7 @@ func (f *fakeFocusable) KeyUp(k Key) bool {
 }
 
 func (f *fakeFocusable) sawDown(k Key) bool {
-	for _, got := range f.downs {
-		if got == k {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(f.downs, k)
 }
 
 // newNamedButton is newTestButton with a label of its own, so a failure

@@ -3,6 +3,7 @@ package text
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -12,6 +13,8 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/font/sfnt"
+	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/encoding/unicode"
 )
 
 // sfntNames reads the same four strings through the full parser, as the
@@ -235,10 +238,115 @@ func squash(n names) names {
 	}
 }
 
+// nameRecord is one record of a name table, read by nameRecords.
+type nameRecord struct {
+	platform, language, id uint16
+	value                  string
+}
+
+// nameRecords lists every record of the name table of the font whose table
+// directory starts at base, decoded with x/text rather than with the
+// decoders under test. It is the oracle's view of the raw table; nil if the
+// font has no readable name table.
+func nameRecords(data []byte, base int64) []nameRecord {
+	u16 := func(at int) uint16 { return binary.BigEndian.Uint16(data[at:]) }
+	u32 := func(at int) int { return int(binary.BigEndian.Uint32(data[at:])) }
+
+	dir := int(base)
+	if dir+12 > len(data) {
+		return nil
+	}
+	table, size := -1, 0
+	for i := range int(u16(dir + 4)) {
+		entry := dir + 12 + 16*i
+		if entry+16 > len(data) {
+			return nil
+		}
+		if string(data[entry:entry+4]) == "name" {
+			table, size = u32(entry+8), u32(entry+12)
+			break
+		}
+	}
+	if table < 0 || table+size > len(data) || size < 6 {
+		return nil
+	}
+
+	utf16be := unicode.UTF16(unicode.BigEndian, unicode.IgnoreBOM).NewDecoder()
+	storage := table + int(u16(table+4))
+	var out []nameRecord
+	for i := range int(u16(table + 2)) {
+		rec := table + 6 + 12*i
+		if rec+12 > table+size {
+			break
+		}
+		at, n := storage+int(u16(rec+10)), int(u16(rec+8))
+		if at+n > table+size {
+			continue
+		}
+		raw := data[at : at+n]
+		r := nameRecord{platform: u16(rec), language: u16(rec + 4), id: u16(rec + 6)}
+		var err error
+		switch r.platform {
+		case 0, 3:
+			r.value, err = utf16be.String(string(raw))
+		case 1:
+			r.value, err = charmap.Macintosh.NewDecoder().String(string(raw))
+		default:
+			continue
+		}
+		if err != nil {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// preferredNames applies, to the oracle's records, the selection policy
+// readNames documents: US English on Windows, then any Windows or Unicode
+// name, then Mac English; the first record wins a tie.
+func preferredNames(records []nameRecord) names {
+	pick := func(id uint16) string {
+		best, value := 0, ""
+		for _, r := range records {
+			if r.id != id {
+				continue
+			}
+			var score int
+			switch {
+			case r.platform == 3 && r.language == 0x409:
+				score = 3
+			case r.platform == 3 || r.platform == 0:
+				score = 2
+			case r.platform == 1 && r.language == 0:
+				score = 1
+			}
+			if score > best {
+				best, value = score, r.value
+			}
+		}
+		return value
+	}
+	return names{
+		family:               pick(uint16(sfnt.NameIDFamily)),
+		subfamily:            pick(uint16(sfnt.NameIDSubfamily)),
+		typographicFamily:    pick(uint16(sfnt.NameIDTypographicFamily)),
+		typographicSubfamily: pick(uint16(sfnt.NameIDTypographicSubfamily)),
+	}
+}
+
 // The strongest check there is: every font actually installed on this
-// machine, read both ways. It catches the name-table quirks — many
-// languages, odd platforms — that hand-made fixtures do not, and skips on
-// a machine with no fonts.
+// machine. It catches the name-table quirks — many languages, odd
+// platforms — that hand-made fixtures do not, and skips on a machine with
+// no fonts.
+//
+// sfnt.Font.Name cannot be the oracle for the selection itself: it returns
+// the first record it can decode, whatever its language, so it answers
+// "Negreta" (Catalan) for a font whose first subfamily record is Catalan,
+// or the Mac record where the Windows one differs. So the oracle is split
+// in two: an independent reader lists the raw records and the documented
+// policy picks from them, and sfnt checks that reader, by finding its own
+// answer among the records the reader decoded.
 func TestReadNamesAgreesWithTheFullParserOnInstalledFonts(t *testing.T) {
 	if testing.Short() {
 		t.Skip("scans every installed font")
@@ -284,14 +392,11 @@ func TestReadNamesAgreesWithTheFullParserOnInstalledFonts(t *testing.T) {
 					t.Errorf("%s[%d]: readNames: %v", path, i, err)
 					continue
 				}
-				// Strict equality, modulo NULs: for one font on a full
-				// desktop install (an icon font whose names are Symbol
-				// encoded) sfnt returns the raw UTF-16 bytes undecoded,
-				// "\x00i\x00c\x00o...", where the name is "icomoon".
-				// Every other font agrees exactly.
-				if want := sfntNames(t, fonts[i]); squash(got) != squash(want) {
-					t.Errorf("%s[%d]: readNames = %+v, oracle %+v", path, i, got, want)
+				records := nameRecords(data, base)
+				if want := preferredNames(records); got != want {
+					t.Errorf("%s[%d]: readNames = %+v, want %+v", path, i, got, want)
 				}
+				checkOracleAgainstSfnt(t, fmt.Sprintf("%s[%d]", path, i), fonts[i], records)
 				checked++
 			}
 			return false
@@ -301,4 +406,34 @@ func TestReadNamesAgreesWithTheFullParserOnInstalledFonts(t *testing.T) {
 		t.Skip("no installed fonts to check")
 	}
 	t.Logf("checked %d installed fonts", checked)
+}
+
+// checkOracleAgainstSfnt validates nameRecords: whatever sfnt answers for
+// each name ID must be one of the records nameRecords decoded for that ID.
+// Spaces and NULs are ignored: for an icon font whose names are Symbol
+// encoded, sfnt returns the raw UTF-16 bytes undecoded,
+// "\x00i\x00c\x00o...", where the name is "icomoon".
+func checkOracleAgainstSfnt(t *testing.T, where string, f *sfnt.Font, records []nameRecord) {
+	t.Helper()
+	strip := func(s string) string { return squash(names{family: s}).family }
+	var b sfnt.Buffer
+	for _, id := range []sfnt.NameID{
+		sfnt.NameIDFamily, sfnt.NameIDSubfamily,
+		sfnt.NameIDTypographicFamily, sfnt.NameIDTypographicSubfamily,
+	} {
+		want, err := f.Name(&b, id)
+		if err != nil || want == "" {
+			continue
+		}
+		found := false
+		for _, r := range records {
+			if r.id == uint16(id) && strip(r.value) == strip(want) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("%s: name %d: sfnt says %q, not among the records the oracle read", where, id, want)
+		}
+	}
 }

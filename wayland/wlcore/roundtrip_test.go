@@ -71,8 +71,8 @@ func TestRoundtripReportsErrorBundledWithCallbackDone(t *testing.T) {
 	}()
 
 	err := c.Roundtrip()
-	var protoErr *ProtocolError
-	if !errors.As(err, &protoErr) {
+	protoErr, ok := errors.AsType[*ProtocolError](err)
+	if !ok {
 		t.Fatalf("Roundtrip() = %v, want *ProtocolError", err)
 	}
 	if protoErr.ObjectID != 3 || protoErr.Code != 7 || protoErr.Message != "boom" {

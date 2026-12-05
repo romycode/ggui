@@ -285,10 +285,7 @@ func (bitmapFont) Draw(cv *canvas.Canvas, at canvas.Point, s string, col canvas.
 // fixed-height face makes easy.
 func drawText(cv *canvas.Canvas, at canvas.Point, s string, col canvas.Color, clip canvas.Rect) {
 	scale := cv.Scale()
-	block := glyphPx * int(scale+0.5)
-	if block < 1 {
-		block = 1
-	}
+	block := max(glyphPx*int(scale+0.5), 1)
 
 	cellH := face.Ascent + face.Descent
 

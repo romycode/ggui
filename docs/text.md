@@ -189,12 +189,18 @@ tener fuentes vectoriales sin cgo. Se queda **contenida en este paquete**:
   mano.
 - **Lector de nombres (`names.go`)**, contrastado contra `sfnt.Font.Name`
   con las fuentes Go y, si la máquina las tiene, con **todas las fuentes
-  instaladas** (849 en la máquina donde se escribió): coincide con el
-  oráculo en todas. La única discrepancia es del oráculo: en una fuente de
-  iconos con nombres codificados como Symbol devuelve los bytes UTF-16 sin
-  decodificar. También hay entradas mal formadas (truncadas, tablas
-  imposibles, offsets fuera de rango) que no pueden hacer *panic* ni dar
-  coincidencia.
+  instaladas**. Con las instaladas, `sfnt` no sirve de oráculo para la
+  *selección*: devuelve el primer registro que sabe decodificar, sea del
+  idioma que sea (`Negreta`, en catalán, para Comic Relief Bold; el registro
+  Mac de Fira Sans Black donde el de Windows dice otra cosa). Por eso ahí el
+  oráculo va en dos partes: un lector independiente lista los registros
+  crudos, decodificados con `x/text`, y la política documentada elige entre
+  ellos; `sfnt` valida a ese lector, porque su respuesta tiene que estar
+  entre los registros que leyó. La única rareza conocida de `sfnt` es una
+  fuente de iconos con nombres codificados como Symbol, de la que devuelve
+  los bytes UTF-16 sin decodificar. También hay entradas mal formadas
+  (truncadas, tablas imposibles, offsets fuera de rango) que no pueden hacer
+  *panic* ni dar coincidencia.
 - **`Face`**: el texto no sale del `clip` ni escribe en el relleno de fila;
   el tamaño de glifo sigue a la escala; el centrado vertical; que el daño
   acumulado es exactamente la región entintada y no se sale del `clip`; y

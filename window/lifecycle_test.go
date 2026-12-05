@@ -278,13 +278,11 @@ func TestCloseFromAnotherGoroutineEndsRunOrderlyAndMayBeRepeated(t *testing.T) {
 	w.SetTitle("too late")
 	var wg sync.WaitGroup
 	for range 4 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			w.Close()
 			w.SetTitle("too late")
 			w.Do(func() { t.Error("a closure given to Do after the window closed was run") })
-		}()
+		})
 	}
 	wg.Wait()
 }

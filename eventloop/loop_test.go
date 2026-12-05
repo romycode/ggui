@@ -106,11 +106,9 @@ func TestPostRunsEveryClosureInOrderOnTheLoopGoroutine(t *testing.T) {
 	var loopG atomic.Int64
 	l.Post(func() { loopG.Store(goroutineID()) })
 
-	for p := 0; p < producers; p++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := 0; i < perProducer; i++ {
+	for p := range producers {
+		wg.Go(func() {
+			for i := range perProducer {
 				l.Post(func() {
 					if goroutineID() != loopG.Load() {
 						t.Error("closure ran off the loop goroutine")
@@ -121,7 +119,7 @@ func TestPostRunsEveryClosureInOrderOnTheLoopGoroutine(t *testing.T) {
 					}
 				})
 			}
-		}()
+		})
 	}
 	wg.Wait()
 
@@ -161,7 +159,7 @@ func TestPostNeverLosesAWakeupAroundTheLoopReturningToPoll(t *testing.T) {
 	conn, _ := wltest.NewConn(t)
 	l, _ := startLoop(t, conn, nil)
 
-	for i := 0; i < 3000; i++ {
+	for i := range 3000 {
 		ran := make(chan struct{})
 		l.Post(func() { close(ran) })
 		select {
@@ -393,7 +391,7 @@ func TestPostAfterRunReturnedIsDropped(t *testing.T) {
 
 	finished := make(chan struct{})
 	go func() {
-		for i := 0; i < 1000; i++ {
+		for range 1000 {
 			l.Post(func() { t.Error("a closure ran after Run returned") })
 		}
 		close(finished)

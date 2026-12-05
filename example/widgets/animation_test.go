@@ -136,7 +136,7 @@ func TestStatusAndSpinnerNeverBreakTheFrame(t *testing.T) {
 		if err := cv.Err(); err != nil {
 			t.Errorf("%dx%d: canvas error: %v", w, h, err)
 		}
-		for y := 0; y < h; y++ {
+		for y := range h {
 			for x := w; x < stride; x++ {
 				if got := px[y*stride+x]; got != paddingSentinel {
 					t.Fatalf("%dx%d: padding written at row %d, column %d: %#08x", w, h, y, x, got)

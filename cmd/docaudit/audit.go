@@ -1,13 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -89,15 +90,12 @@ func Scan(root string) ([]Package, error) {
 	}
 	pkgs := make([]Package, 0, len(byDir))
 	for _, p := range byDir {
-		sort.Slice(p.Missing, func(i, j int) bool {
-			if p.Missing[i].File != p.Missing[j].File {
-				return p.Missing[i].File < p.Missing[j].File
-			}
-			return p.Missing[i].Line < p.Missing[j].Line
+		slices.SortFunc(p.Missing, func(a, b Symbol) int {
+			return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line))
 		})
 		pkgs = append(pkgs, *p)
 	}
-	sort.Slice(pkgs, func(i, j int) bool { return pkgs[i].Dir < pkgs[j].Dir })
+	slices.SortFunc(pkgs, func(a, b Package) int { return cmp.Compare(a.Dir, b.Dir) })
 	return pkgs, nil
 }
 

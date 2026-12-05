@@ -165,7 +165,7 @@ func Compile(src string) (*Keymap, error) {
 
 func stripComments(s string) string {
 	var b strings.Builder
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		if i := strings.Index(line, "//"); i >= 0 {
 			line = line[:i]
 		}
@@ -296,7 +296,7 @@ func (km *Keymap) parseSymbols(sec string) error {
 		if !ok {
 			continue // modifier_map to a virtual: resolved via compat
 		}
-		for _, name := range strings.Split(m[2], ",") {
+		for name := range strings.SplitSeq(m[2], ",") {
 			name = strings.TrimSpace(name)
 			if kc, ok := km.keycodes[name]; ok {
 				km.modMap[kc] |= mask
@@ -312,7 +312,7 @@ func setSymbols(k *key, group int, raw string) error {
 	}
 	// A non-nil empty slice distinguishes an explicit [] from an unset group.
 	syms := []Keysym{}
-	for _, name := range strings.Split(raw, ",") {
+	for name := range strings.SplitSeq(raw, ",") {
 		name = strings.TrimSpace(name)
 		if name != "" {
 			syms = append(syms, ParseKeysym(name))
@@ -429,7 +429,7 @@ func (km *Keymap) modMask(name string) uint32 {
 
 func splitMods(s string) []string {
 	var out []string
-	for _, p := range strings.Split(s, "+") {
+	for p := range strings.SplitSeq(s, "+") {
 		p = strings.TrimSpace(p)
 		if p != "" && p != "none" && p != "None" {
 			out = append(out, p)

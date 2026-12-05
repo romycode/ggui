@@ -3,6 +3,7 @@ package wltest
 import (
 	"bytes"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -336,12 +337,7 @@ func awaitCommit(t *testing.T, s *Server) Commit {
 }
 
 func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, want)
 }
 
 func containsSubstring(list []string, want string) bool {

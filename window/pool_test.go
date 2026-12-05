@@ -558,7 +558,7 @@ func (w *fakeWindow) onUI(fn func()) {
 // waitFor takes n values from ch, and fails the test if they do not come.
 func (w *fakeWindow) waitFor(ch <-chan struct{}, n int, what string) {
 	w.t.Helper()
-	for i := 0; i < n; i++ {
+	for i := range n {
 		select {
 		case <-ch:
 		case <-time.After(settle):
