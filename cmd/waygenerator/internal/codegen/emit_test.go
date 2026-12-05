@@ -3,7 +3,7 @@ package codegen
 import (
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,7 +27,7 @@ func TestEmitWritesOneFormattedFilePerInterface(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	want := []string{"fake_thing.gen.go", "gadget.gen.go"}
 	if len(names) != len(want) {
 		t.Fatalf("files = %v, want %v", names, want)

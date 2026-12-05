@@ -19,14 +19,12 @@ func TestMailboxKeepsPerProducerOrderAndLosesNothing(t *testing.T) {
 	var ran []entry
 
 	var wg sync.WaitGroup
-	for p := 0; p < producers; p++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := 0; i < perProducer; i++ {
+	for p := range producers {
+		wg.Go(func() {
+			for i := range perProducer {
 				m.put(func() { ran = append(ran, entry{p, i}) })
 			}
-		}()
+		})
 	}
 	wg.Wait()
 
@@ -53,7 +51,7 @@ func TestMailboxPutNeverBlocksWithNoConsumer(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		for i := 0; i < 100_000; i++ {
+		for range 100_000 {
 			m.put(func() {})
 		}
 		close(done)
@@ -98,7 +96,7 @@ func TestMailboxSignalIsNeverVisibleBeforeItsClosure(t *testing.T) {
 	acked := make(chan struct{})
 	empty := make(chan int, 1)
 	go func() {
-		for i := 0; i < rounds; i++ {
+		for i := range rounds {
 			<-m.signal()
 			if len(m.take(nil)) == 0 {
 				empty <- i
@@ -108,7 +106,7 @@ func TestMailboxSignalIsNeverVisibleBeforeItsClosure(t *testing.T) {
 		}
 	}()
 
-	for i := 0; i < rounds; i++ {
+	for i := range rounds {
 		m.put(func() {})
 		select {
 		case <-acked:
@@ -141,14 +139,12 @@ func TestMailboxConsumerNeverMissesAWakeup(t *testing.T) {
 	}()
 
 	var wg sync.WaitGroup
-	for p := 0; p < 8; p++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := 0; i < total/8; i++ {
+	for range 8 {
+		wg.Go(func() {
+			for range total / 8 {
 				m.put(func() { ran.Add(1) })
 			}
-		}()
+		})
 	}
 	wg.Wait()
 

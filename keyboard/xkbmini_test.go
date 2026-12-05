@@ -566,7 +566,7 @@ func TestGuessTypeMatchesLibraryAlgorithm(t *testing.T) {
 }
 
 func TestParseGeneratedKeysymNames(t *testing.T) {
-	for i := uint32(0); i < 12; i++ {
+	for i := range uint32(12) {
 		name := fmt.Sprintf("F%d", i+1)
 		if got, want := ParseKeysym(name), Keysym(0xffbe+i); got != want {
 			t.Errorf("ParseKeysym(%q) = %#x, want %#x", name, got, want)
@@ -808,7 +808,7 @@ func TestLegacyReverseTieBreakIsDeterministic(t *testing.T) {
 		{'\t', 0xff09}, // Tab, not KP_Tab (0xff89)
 		{'\r', 0xff0d}, // Return, not KP_Enter (0xff8d)
 	}
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		m := buildLegacyByRune()
 		for _, tt := range tests {
 			if got, ok := m[tt.r]; !ok || got != tt.want {

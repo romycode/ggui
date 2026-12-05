@@ -2,7 +2,7 @@ package widget
 
 import (
 	"math"
-	"math/rand"
+	"math/rand/v2"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -146,17 +146,17 @@ func TestFitPrimitivesSnapAndClamp(t *testing.T) {
 }
 
 func TestSyncIsIdempotentAndKeepsTheCaretInside(t *testing.T) {
-	rng := rand.New(rand.NewSource(1))
+	rng := rand.New(rand.NewPCG(1, 0))
 
 	for _, f := range []Font{newRuneFont(10), newKernFont(10)} {
 		for range 500 {
-			s := sampleTexts[rng.Intn(len(sampleTexts))]
+			s := sampleTexts[rng.IntN(len(sampleTexts))]
 			bs := boundaries(s)
-			caret := bs[rng.Intn(len(bs))]
-			innerW := float32(rng.Intn(120))
+			caret := bs[rng.IntN(len(bs))]
+			innerW := float32(rng.IntN(120))
 
 			var v view
-			v.anchor = bs[rng.Intn(len(bs))]
+			v.anchor = bs[rng.IntN(len(bs))]
 			v.sync(f, s, caret, max(innerW-2, 0), innerW)
 			first := v
 			v.sync(f, s, caret, max(innerW-2, 0), innerW)

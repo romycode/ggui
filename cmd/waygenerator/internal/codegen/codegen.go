@@ -2,11 +2,13 @@ package codegen
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"go/format"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/romycode/ggui/cmd/waygenerator/internal/resolve"
@@ -103,12 +105,7 @@ func crossPackageImports(iface resolve.ResolvedInterface) []string {
 			add(a.Type)
 		}
 	}
-	pkgs := make([]string, 0, len(seen))
-	for pkg := range seen {
-		pkgs = append(pkgs, pkg)
-	}
-	sort.Strings(pkgs)
-	return pkgs
+	return slices.Sorted(maps.Keys(seen))
 }
 
 // runtimeQual is the prefix that qualifies a runtime-contract symbol
@@ -312,7 +309,7 @@ func wrapDoc(para string, width int) []string {
 	budget := width - len("// ")
 	var lines []string
 	cur := ""
-	for _, w := range strings.Fields(para) {
+	for w := range strings.FieldsSeq(para) {
 		switch {
 		case cur == "":
 			cur = w
@@ -691,8 +688,10 @@ func renderEnums(b *bytes.Buffer, iface resolve.ResolvedInterface) {
 // as not to leave a half-done regeneration mixed with files from a
 // previous run that did generate correctly.
 func Emit(m resolve.Model, outDir string) error {
-	ifaces := append([]resolve.ResolvedInterface(nil), m.Interfaces...)
-	sort.Slice(ifaces, func(i, j int) bool { return ifaces[i].XMLName < ifaces[j].XMLName })
+	ifaces := slices.Clone(m.Interfaces)
+	slices.SortFunc(ifaces, func(a, b resolve.ResolvedInterface) int {
+		return cmp.Compare(a.XMLName, b.XMLName)
+	})
 
 	type file struct {
 		dir  string

@@ -1,8 +1,9 @@
 package resolve
 
 import (
+	"cmp"
 	"fmt"
-	"sort"
+	"slices"
 
 	"github.com/romycode/ggui/cmd/waygenerator/internal/goname"
 	"github.com/romycode/ggui/cmd/waygenerator/internal/symbols"
@@ -147,8 +148,8 @@ func Resolve(protos []xmlmodel.Protocol, table symbols.Table) (Model, error) {
 		return Model{}, err
 	}
 
-	sort.Slice(m.Interfaces, func(i, j int) bool {
-		return m.Interfaces[i].XMLName < m.Interfaces[j].XMLName
+	slices.SortFunc(m.Interfaces, func(a, b ResolvedInterface) int {
+		return cmp.Compare(a.XMLName, b.XMLName)
 	})
 	return m, nil
 }

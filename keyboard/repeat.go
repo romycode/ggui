@@ -134,7 +134,7 @@ func parseInterpretMatch(raw string) (interpretMatch, uint32, bool) {
 		}
 	}
 	var mods uint32
-	for _, part := range strings.Split(mask, "+") {
+	for part := range strings.SplitSeq(mask, "+") {
 		part = strings.TrimSpace(part)
 		if strings.EqualFold(part, "all") {
 			mods |= 0xff

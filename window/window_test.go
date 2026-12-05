@@ -963,7 +963,7 @@ func TestManyConfiguresEndAtTheFinalSizeAndTheOldBuffersAreDestroyed(t *testing.
 
 	type size struct{ w, h int32 }
 	var sizes []size
-	for i := int32(0); i < 30; i++ {
+	for i := range int32(30) {
 		sizes = append(sizes, size{400 + 7*i, 300 + 5*i}) // all different, none 640x480
 	}
 	for _, s := range sizes {

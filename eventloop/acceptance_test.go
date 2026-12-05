@@ -126,7 +126,7 @@ func TestAcceptanceStuckSocketDoesNotBlockTheUI(t *testing.T) {
 	var started, finished atomic.Bool
 	l.Post(func() {
 		started.Store(true)
-		for i := 0; i < 5000; i++ {
+		for range 5000 {
 			if _, err := conn.Display().Sync(); err != nil {
 				return
 			}
@@ -145,7 +145,7 @@ func TestAcceptanceStuckSocketDoesNotBlockTheUI(t *testing.T) {
 	var ran atomic.Int64
 	order := make([]int, 0, queued) // appended on the Wayland goroutine only
 	start := time.Now()
-	for i := 0; i < queued; i++ {
+	for i := range queued {
 		l.Post(func() {
 			order = append(order, i)
 			ran.Add(1)
@@ -197,7 +197,7 @@ func TestAcceptanceUIKeepsRunningWhileTheSocketIsStuck(t *testing.T) {
 	var started, finished atomic.Bool
 	l.Post(func() {
 		started.Store(true)
-		for i := 0; i < 5000; i++ {
+		for range 5000 {
 			if _, err := conn.Display().Sync(); err != nil {
 				return
 			}
@@ -233,7 +233,7 @@ func TestAcceptanceUIKeepsRunningWhileTheSocketIsStuck(t *testing.T) {
 	// Background results keep landing on the UI goroutine.
 	var results atomic.Int64
 	start := time.Now()
-	for i := 0; i < 1000; i++ {
+	for range 1000 {
 		ui.Do(func() {
 			results.Add(1)
 			ui.Invalidate()

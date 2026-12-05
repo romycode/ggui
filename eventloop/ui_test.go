@@ -95,11 +95,9 @@ func TestUIDoRunsEveryClosureOnTheUIGoroutine(t *testing.T) {
 	var ran atomic.Int64
 	var wrongGoroutine atomic.Bool
 	var wg sync.WaitGroup
-	for w := 0; w < workers; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := 0; i < each; i++ {
+	for range workers {
+		wg.Go(func() {
+			for range each {
 				ui.Do(func() {
 					if goroutineID() != uiG.Load() {
 						wrongGoroutine.Store(true)
@@ -107,7 +105,7 @@ func TestUIDoRunsEveryClosureOnTheUIGoroutine(t *testing.T) {
 					ran.Add(1)
 				})
 			}
-		}()
+		})
 	}
 	wg.Wait()
 
@@ -322,7 +320,7 @@ func TestUIClosedEndsRunAndCancelsTheContext(t *testing.T) {
 
 	finished := make(chan struct{})
 	go func() {
-		for i := 0; i < 1000; i++ {
+		for range 1000 {
 			ui.Do(func() { t.Error("a closure ran after Run returned") })
 			ui.Push(Event{Kind: EvKey})
 		}
@@ -532,7 +530,7 @@ func TestUILoadingKeepsPaintingWhilePaintSaysItIsStatic(t *testing.T) {
 	}})
 	ui.Push(Event{Kind: EvConfigure, Width: 10, Height: 10})
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		select {
 		case p := <-paints:
 			if p != PhaseLoading {

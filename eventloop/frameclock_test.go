@@ -1,7 +1,7 @@
 package eventloop
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"testing"
 )
 
@@ -146,13 +146,13 @@ func TestFrameClockSequences(t *testing.T) {
 func TestFrameClockNeverAllowsTwoFramesInFlight(t *testing.T) {
 	ops := []string{"invalidate", "animate", "still", "free", "starve", "done"}
 
-	for seed := int64(0); seed < 20; seed++ {
-		rng := rand.New(rand.NewSource(seed))
+	for seed := range int64(20) {
+		rng := rand.New(rand.NewPCG(uint64(seed), 0))
 		var c FrameClock
 		inFlight := false
 
-		for i := 0; i < 20_000; i++ {
-			op := ops[rng.Intn(len(ops))]
+		for i := range 20_000 {
+			op := ops[rng.IntN(len(ops))]
 			apply(&c, op)
 			if op == "done" {
 				inFlight = false

@@ -62,7 +62,7 @@ func DrawSpinner(cv *canvas.Canvas, center canvas.Point, radius float32, t uint3
 	dotRadius := radius * 0.17
 
 	head := int(t/loaderStepMs) % loaderDots
-	for i := 0; i < loaderDots; i++ {
+	for i := range loaderDots {
 		// How many steps behind the head this dot is. The head is the
 		// brightest and the tail fades out behind it.
 		age := (head - i + loaderDots) % loaderDots

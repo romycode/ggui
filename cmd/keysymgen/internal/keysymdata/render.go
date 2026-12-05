@@ -5,17 +5,14 @@ import (
 	"fmt"
 	"go/format"
 	"io"
-	"sort"
+	"maps"
+	"slices"
 	"strconv"
 )
 
 // Render produces formatted Go source defining keyboard keysym lookup tables.
 func Render(t Tables) ([]byte, error) {
-	nameKeys := make([]string, 0, len(t.Names))
-	for name := range t.Names {
-		nameKeys = append(nameKeys, name)
-	}
-	sort.Strings(nameKeys)
+	nameKeys := slices.Sorted(maps.Keys(t.Names))
 
 	canonicalKeys := sortedKeys(t.CanonicalNames)
 	runeKeys := sortedKeys(t.Runes)
@@ -58,14 +55,7 @@ func Generate(r io.Reader) ([]byte, error) {
 }
 
 func sortedKeys[V any](values map[uint32]V) []uint32 {
-	keys := make([]uint32, 0, len(values))
-	for keysym := range values {
-		keys = append(keys, keysym)
-	}
-	sort.Slice(keys, func(i, j int) bool {
-		return keys[i] < keys[j]
-	})
-	return keys
+	return slices.Sorted(maps.Keys(values))
 }
 
 func hex(value uint32) string {

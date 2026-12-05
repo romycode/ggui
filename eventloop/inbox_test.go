@@ -58,7 +58,7 @@ func equalStrings(a, b []string) bool {
 // newest is kept.
 func TestInboxCoalescesConsecutivePositions(t *testing.T) {
 	in := NewInbox()
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		in.Push(position(float32(i)))
 	}
 
@@ -73,7 +73,7 @@ func TestInboxCoalescesConsecutivePositions(t *testing.T) {
 
 func TestInboxCoalescesConsecutiveDragMoves(t *testing.T) {
 	in := NewInbox()
-	for i := 0; i < 50; i++ {
+	for i := range 50 {
 		in.Push(dragMove(float32(i)))
 	}
 
@@ -175,7 +175,7 @@ func TestInboxNeverDropsOrReordersWhatTheUserDid(t *testing.T) {
 func TestInboxBoundsPendingRepeatsButNotPresses(t *testing.T) {
 	in := NewInbox()
 	in.Push(key(keyboard.Pressed, 30))
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		in.Push(key(keyboard.Repeated, 30))
 	}
 	in.Push(key(keyboard.Released, 30))
@@ -208,7 +208,7 @@ func TestInboxBoundsPendingRepeatsButNotPresses(t *testing.T) {
 // drained, repeats are accepted again.
 func TestInboxAcceptsRepeatsAgainAfterADrain(t *testing.T) {
 	in := NewInbox()
-	for i := 0; i < maxPendingRepeats*2; i++ {
+	for range maxPendingRepeats * 2 {
 		in.Push(key(keyboard.Repeated, 30))
 	}
 	in.Drain(nil)
@@ -226,7 +226,7 @@ func TestInboxPushNeverBlocksWithNobodyDraining(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		for i := 0; i < 200_000; i++ {
+		for i := range 200_000 {
 			in.Push(position(float32(i)))
 			in.Push(key(keyboard.Repeated, 30))
 			in.Push(button(pointer.Click))
@@ -294,7 +294,7 @@ func TestInboxSignalIsNeverVisibleBeforeItsEvent(t *testing.T) {
 	acked := make(chan struct{})
 	empty := make(chan int, 1)
 	go func() {
-		for i := 0; i < rounds; i++ {
+		for i := range rounds {
 			<-in.Signal()
 			if len(in.Drain(nil)) == 0 {
 				empty <- i
@@ -304,7 +304,7 @@ func TestInboxSignalIsNeverVisibleBeforeItsEvent(t *testing.T) {
 		}
 	}()
 
-	for i := 0; i < rounds; i++ {
+	for i := range rounds {
 		in.Push(button(pointer.Click))
 		select {
 		case <-acked:
@@ -339,14 +339,12 @@ func TestInboxConcurrentPushAndDrainKeepsEveryClickInOrder(t *testing.T) {
 	}()
 
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		for i := 0; i < clicks; i++ {
+	wg.Go(func() {
+		for i := range clicks {
 			in.Push(position(float32(i)))
 			in.Push(Event{Kind: EvPointer, Pointer: pointer.Event{Kind: pointer.Click, X: float32(i)}})
 		}
-	}()
+	})
 	wg.Wait()
 
 	select {
